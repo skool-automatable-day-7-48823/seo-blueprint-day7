@@ -2903,6 +2903,7 @@
   .box { width:20px; height:20px; border-radius:6px; border:1.5px solid var(--ring); display:flex; align-items:center; justify-content:center; } .box.done { background:var(--good); border-color:var(--good); } .box.now { background:var(--warn-bg); border-color:var(--warn); } .box.byhand { border-style:dashed; border-color:var(--warn); }
   .fix .item { font-size:14px; font-weight:500; } .fix .item.done { color:var(--muted); text-decoration:line-through; }
   .fix .who, .fix .changes { font-size:12px; color:var(--body); } .fix .who b, .fix .changes b { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:9px; text-transform:uppercase; letter-spacing:1.5px; color:#6e6d66; display:block; font-weight:500; margin-bottom:2px; }
+  .fix .do { grid-column:2 / -1; font-size:13px; line-height:1.5; color:var(--ink); white-space:pre-line; overflow-wrap:anywhere; }
   .nm li { list-style:none; padding:10px 0; border-bottom:1px solid var(--hairline); font-size:14px; color:var(--body); } .nm li:last-child { border-bottom:0; } .nm li.ok { color:var(--good); }
   .rec { display:grid; grid-template-columns:220px 84px 1fr 180px; gap:16px; align-items:center; padding:16px 24px; border-bottom:1px solid var(--hairline); text-decoration:none; color:inherit; }
   .rec:last-child { border-bottom:0; } .rec:hover { background:#fff; }
@@ -3045,7 +3046,9 @@
 <script>
 (function(){
   const D = JSON.parse(document.getElementById('audit-data').textContent);
-  const P = D.mode === 'prospect';
+  // WordPress, no fix shipped yet: show what to fix, never "63 → 63" as if the loop had run
+  const W = D.platform === 'wordpress' && D.mode !== 'prospect' && !D.fixes.some(f => f.status === 'done');
+  const P = D.mode === 'prospect' || W;
   const $ = id => document.getElementById(id);
   const band = s => s===null||s===undefined ? 'pending' : s>=80?'good':s>=50?'warn':'bad';
   const col = { good:'#3d7a4a', warn:'#d4a017', bad:'#b53333', pending:'#d1cfc5' };
@@ -3097,7 +3100,7 @@
   const layerKey = { 'On-page':'onpage','Technical':'technical','AI readiness':'geo','AI overviews + LLMs':'geo','Doorway pages':'doorway','Local':'local','Off-page':'offpage' };
   // header
   document.title = 'SEO audit · ' + D.business;
-  $('modechip').textContent = P ? 'Report only' : 'Report + fix';
+  $('modechip').textContent = W ? 'Report · fixes waiting' : P ? 'Report only' : 'Report + fix';
   $('business').textContent = D.business; $('domain').textContent = D.domain; $('domain').href = 'https://' + D.domain;
   $('stamp').textContent = D.date + ' · ' + (Array.isArray(D.pages)?D.pages.length:D.pages) + ' pages';
   $('jump').innerHTML = [['card','Score'],['pages','Pages'],['onpage','On-page'],['technical','Technical'],['geo','AI'],['doorway','Doorway'],['local','Local'],['other','Else'],['fixes','Fix list']].map(([a,t])=>`<a href="#${a}">${t}</a>`).join('');
@@ -3105,15 +3108,15 @@
   $('h1title').textContent = P ? 'Today' : 'Before and after';
   $('dialBefore').innerHTML = dial(D.before); $('beforeSub').textContent = D.issuesBefore + ' issues';
   $('dialAfter').innerHTML = dial(P?null:D.after); $('afterLbl').textContent = P ? 'After the loop' : 'After · fixable score'; $('afterSub').textContent = P ? 'not run yet' : (D.issuesAfter + ' issues' + ((D.waived&&D.waived.length) ? ' · raw ' + D.rawAfter + ', ' + D.waived.length + ' waived' : ''));
-  $('brag').textContent = P ? '→' : D.before + ' → ' + D.after; $('runs').textContent = P ? 'report only' : D.passes + ' passes · ' + D.minutes + ' min';
+  $('brag').textContent = P ? '→' : D.before + ' → ' + D.after; $('runs').textContent = W ? 'fixes waiting for your yes' : P ? 'report only' : D.passes + ' passes · ' + D.minutes + ' min';
   $('stats').innerHTML = P
-    ? `<div class="stat"><div class="v display" style="color:#b53333">~${money(D.lostPerMonth)}</div><div class="k">likely lost / month</div></div><div class="stat"><div class="v display">${D.issuesBefore}</div><div class="k">issues found</div></div><div class="stat"><div class="v display">${D.layers.length}</div><div class="k">layers graded</div></div>`
+    ? `${W ? `<div class="stat"><div class="v display">${D.fixes.length}</div><div class="k">fixes ready</div></div>` : `<div class="stat"><div class="v display" style="color:#b53333">~${money(D.lostPerMonth)}</div><div class="k">likely lost / month</div></div>`}<div class="stat"><div class="v display">${D.issuesBefore}</div><div class="k">issues found</div></div><div class="stat"><div class="v display">${D.layers.length}</div><div class="k">layers graded</div></div>`
     : `<div class="stat"><div class="v display">${D.issuesBefore} → ${D.issuesAfter}</div><div class="k">issues</div></div><div class="stat"><div class="v display">${D.fixes.filter(f=>f.status==='done').length}</div><div class="k">fixes shipped</div></div><div class="stat"><div class="v display">${D.bodySentencesChanged||0}</div><div class="k">body sentences changed</div></div>`;
   // 02
   $('layerlist').innerHTML = D.layers.filter(l=>!l.route).map(l => {
     const a = P ? null : l.after; const w = a==null ? l.before : a;
     const afterCell = l.pending ? `<div class="score byhand">${esc(l.pending)}</div>` : scoreChip(a);
-    return `<a class="layer" href="#${layerKey[l.name]||''}"><div><div class="name">${esc(l.name)}</div><div class="sub">${esc(l.sub)}</div></div>${scoreChip(l.before)}<div class="arr" style="text-align:center;color:#87867f">→</div>${afterCell}<div class="fixed">${P ? (l.pending ? esc(l.fixed) : 'the loop fixes this') : esc(l.fixed)}<div class="bar"><i class="${l.pending?'warn':''}" style="width:${w}%"></i></div></div></a>`;
+    return `<a class="layer" href="#${layerKey[l.name]||''}"><div><div class="name">${esc(l.name)}</div><div class="sub">${esc(l.sub)}</div></div>${scoreChip(l.before)}<div class="arr" style="text-align:center;color:#87867f">→</div>${afterCell}<div class="fixed">${P ? (l.pending || W ? esc(l.fixed) : 'the loop fixes this') : esc(l.fixed)}<div class="bar"><i class="${l.pending?'warn':''}" style="width:${w}%"></i></div></div></a>`;
   }).join('');
   const L = n => D.layers.find(l=>l.name===n) || {};
   // 03 on-page
@@ -3145,13 +3148,14 @@
   if (!O.length) document.getElementById('other').classList.add('hide');
   // 11 fixes
   const groups = [...new Set(D.fixes.map(f=>f.layer))];
-  $('fixlist').innerHTML = groups.map(g => `<div class="group${(!P && D.fixes.filter(f=>f.layer===g).every(f=>f.status==='done'))?' alldone':''}"><h3>${esc(g)}</h3>` + D.fixes.filter(f=>f.layer===g).map(f => { const st = P?'queued':f.status; const tick = st==='done' ? '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : st==='now' ? '<span style="width:8px;height:8px;border-radius:50%;background:#d4a017"></span>' : ''; return `<div class="fix ${st==="done"?"done quiet":""}"><div class="box ${st}">${tick}</div><div class="item ${st}">${esc(f.item)}</div><div class="who"><b>Who</b>${esc(f.who)}</div><div class="changes"><b>Changes</b>${esc(f.changes)}</div></div>`; }).join('') + '</div>').join('');
-  if (P) { $('h3title').textContent = 'What the loop would work'; }
+  $('fixlist').innerHTML = groups.map(g => `<div class="group${(!P && D.fixes.filter(f=>f.layer===g).every(f=>f.status==='done'))?' alldone':''}"><h3>${esc(g)}</h3>` + D.fixes.filter(f=>f.layer===g).map(f => { const st = P?'queued':f.status; const tick = st==='done' ? '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : st==='now' ? '<span style="width:8px;height:8px;border-radius:50%;background:#d4a017"></span>' : ''; return `<div class="fix ${st==="done"?"done quiet":""}"><div class="box ${st}">${tick}</div><div class="item ${st}">${esc(f.item)}</div><div class="who"><b>Who</b>${esc(f.who)}</div><div class="changes"><b>Changes</b>${esc(f.changes)}</div>${D.platform === 'wordpress' && f.do ? `<div class="do">${esc(f.do)}</div>` : ''}</div>`; }).join('') + '</div>').join('');
+  if (P) { $('h3title').textContent = W ? 'What to fix, in order' : 'What the loop would work'; }
+  if (W) { document.querySelector('#other h2').textContent = 'What else it found'; }
   { const done=D.fixes.filter(f=>f.status==='done').length; if(!P && done) moreBtn($('fixlist'), done, 'done'); }
   // 12, 14
-  $('waived').innerHTML = (D.waived&&D.waived.length) ? D.waived.map(w=>`<li><span class="tag waived" style="margin:0 8px 0 0">${esc(w.type)}</span>${esc(w.item)} <span style="color:#87867f">· ${esc(w.reason)}</span></li>`).join('') : '<li class="ok">Nothing waived. Every failing check was fixed.</li>';
+  $('waived').innerHTML = (D.waived&&D.waived.length) ? D.waived.map(w=>`<li><span class="tag waived" style="margin:0 8px 0 0">${esc(w.type)}</span>${esc(w.item)} <span style="color:#87867f">· ${esc(w.reason)}</span></li>`).join('') : W ? '<li>Nothing waived. No fixes have run yet.</li>' : '<li class="ok">Nothing waived. Every failing check was fixed.</li>';
   $('notMeasured').innerHTML = (D.notMeasured&&D.notMeasured.length) ? D.notMeasured.map(n=>`<li>${esc(n)}</li>`).join('') : '<li class="ok">Everything in scope was measured in full.</li>';
-  if (P) { $('costs').classList.remove('hide'); $('costlist').innerHTML = D.costs.map((c,i)=>`<div class="cost"><div class="r">0${i+1}</div><div class="i">${esc(c.item)}</div><div class="c">~${money(c.cost)} / mo</div></div>`).join(''); }
+  if (P && !W) { $('costs').classList.remove('hide'); $('costlist').innerHTML = D.costs.map((c,i)=>`<div class="cost"><div class="r">0${i+1}</div><div class="i">${esc(c.item)}</div><div class="c">~${money(c.cost)} / mo</div></div>`).join(''); }
   // 03 every page
   const pScore = (p,key) => P ? p[key].before : p[key].after;
   if (pages.length) {
