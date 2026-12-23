@@ -18,6 +18,41 @@ Fix the wrong layer and you change something real that has zero effect on the pa
 
 ---
 
+## Connect Novamira - the step that unblocks every fix
+
+Nothing on a WordPress site gets fixed until this is done. Checked against Novamira's own GitHub on Wednesday 23 December 2026. Button names can change, so follow the screen if it differs.
+
+**Before you start:** WordPress 6.9 or newer, PHP 8.0 or newer, an administrator login, an https address, and a fresh site backup from the host.
+
+**First, check for an existing connection.** Run `claude mcp list` and look for a name starting with `novamira`. If it is connected AND its address is this site, skip to the fixes. A connection to a different site does not count.
+
+**Save the yes before connecting.** The owner may need to restart Claude Code, and the chat can be lost. Mark each approved item in `audit-report.md` with "Approved" and the date.
+
+**Then walk the owner through it, one step at a time:**
+
+1. Download the plugin ZIP from https://novamira.ai/download/ (free). Not GitHub's "Source code" ZIP, which is missing files.
+2. WordPress admin → Plugins → Add New → Upload Plugin → pick the ZIP → Install → Activate.
+3. Novamira → Configuration → tick "Turn on AI Abilities for this site" → tick "I understand" → click "Turn on AI Abilities". If a Save Settings button shows, click it.
+4. Same page: under "Choose your AI tool" pick Claude Code. Under "Choose how to connect" pick OAuth, so there is no password to copy.
+5. Copy the command the page shows and run it in your own terminal.
+6. Restart Claude Code in this folder. Type `/mcp`, pick the Novamira connection, and sign in if it asks.
+7. Say "continue the audit fixes". Claude reads the approved items in `audit-report.md` and starts at the first unticked one.
+
+**Prove it before fixing anything.** List what Novamira can do, then read one page title through it and match it to the live site.
+
+**Never ask for a password in chat.** If the owner uses the Application Password method, they run that command in their own terminal. It never goes in a file in this project.
+
+**If it will not connect:**
+
+- Start with Novamira → Troubleshoot → Run diagnostics.
+- **Application Passwords are off:** a security plugin such as Wordfence or Solid Security often does this. Use OAuth instead.
+- **OAuth is blocked by the host:** use the Application Password method, or ask the host to stop blocking and caching `/wp-json/` and `/.well-known/oauth-*`.
+- **Error 401:** the password was revoked, or a firewall is in the way. Make a new connection from the Configuration page.
+- **WordPress or PHP is too old:** the owner updates it through the host, after a backup.
+- **Still stuck:** do not stop there. The owner can paste in each fix from the report's list, and Claude checks the live page after each one.
+
+---
+
 ## Find the real source of truth - run this FIRST
 
 For the specific pages that have issues, before touching anything. This is the step that turns an 8-call investigation into 1.
@@ -87,6 +122,27 @@ Human judgment. Do NOT automate. Flag for the owner.
 
 **llms.txt not found, HSTS, and similar**
 Server or host level. Note it, don't guess-edit.
+
+---
+
+## What a recommendation looks like
+
+An audit that says "titles too long, 16 pages" has found a problem and recommended nothing. Every WordPress finding in the report carries the finished fix, so it works whether Novamira applies it or the owner pastes it in. This goes in the fix row's `do` string and under the item in `audit-report.md`.
+
+**Three parts, always:** what it says now, what it should say, where it goes.
+
+- **Titles and descriptions:** the new text for EVERY failing page, written per `references/meta-info.md`. Where: Pages → open the page → the SEO plugin's box (Yoast: SEO title, Meta description).
+- **Headings:** the heading, its tag now, the tag it needs. Where: the heading block or the builder's heading widget.
+- **Schema:** the business type and the real name, address and phone to enter. Where: the SEO plugin's settings (Yoast: Settings → Site representation).
+- **Images:** file name, size now, target size. Where: Media Library, or the image optimizer.
+- **Redirects:** the full old URL → new URL list. Where: the redirect plugin.
+- **Pages to hide:** each URL. Where: the SEO plugin's box → Advanced → allow search engines to show this page: No.
+- **Missing internal links:** the page to link from, the link words, the page to link to.
+- **llms.txt:** the finished file text. Where: the site root, through the host's file manager.
+
+Example: `/leak-detection/ · now: "Leak Detection - Dave's" · new: "Water Leak Detection and Repair in Austin | Dave's Plumbing" · Pages → Leak Detection → Yoast → SEO title`
+
+Run the source-of-truth diagnostic above first. If the SEO plugin does not control a page, name the layer that does instead of the plugin box. Only use facts the site or the owner confirms. Alt text wording and thin copy stay flagged for a human, as below.
 
 ---
 

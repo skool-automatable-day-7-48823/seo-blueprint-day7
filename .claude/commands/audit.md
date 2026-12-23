@@ -414,6 +414,7 @@ I might only want the errors. I might want to see the meta rewrites before they 
 - Static/Next.js: edit the code, redeploy
 - WordPress: apply fixes through Novamira per `references/wordpress-audit.md` - the #1 rule from that file: verify every fix at the RENDERED front-end HTML (the head may come from the theme, a builder, or a plugin - fix where it actually renders, and keep the stack profile updated)
   - **Novamira not connected yet? That is step zero, not a reason to hand me a manual list.** Novamira is the WordPress plugin + MCP connection that lets Claude edit the site directly (pages, posts, meta, settings, plugins). Walk me through installing the plugin on my site and connecting it right now, then continue the fix loop through it. Elementor, Gutenberg and custom-theme pages are all editable through it - no migration needed. Only after it is connected does anything on this lane count as fixed.
+  - **Say yes, then nothing happens? That is the bug to avoid.** Until a fix is live on the rendered page, the WordPress report stays in its "fixes waiting" state, and the next step in chat is always the Novamira connection. Follow "Connect Novamira" in `references/wordpress-audit.md` step by step: it saves my yes in `audit-report.md` first, so the fixes pick up after a restart.
 - **THE COPY RULE and THE DELETION RULE hold throughout** (see the top of this file): fix the mechanical issue, never touch the writing, never remove anything. Body sentences altered should be zero; things deleted should be zero
 - Anything genuinely unfixable from here (server config only the host controls, a flag on an external domain) goes on a short WAIVED list with a one-line reason each - waived means consciously skipped, not forgotten
 
@@ -547,6 +548,13 @@ Done 13 Aug. Root layout was pointing every page at the homepage.
 - `fixes`: one row per checklist item, `status` = `done` | `now` | `queued` | `byhand`, plus `who` and `changes` copied from `audit-report.md`. In the order you work them.
 - `notMeasured`: one string per skipped / sampled / inferred item with what closes it. Empty array renders "Everything in scope was measured in full."
 - `costs`: prospect mode only - the top 4-5 problems with a monthly dollar estimate each.
+
+**WordPress sites only - the report must recommend, not just grade:**
+- Set `"platform": "wordpress"` in the JSON ONLY when WordPress serves the site today: "## My setup" says WordPress, or the page source loads theme or plugin files from `wp-content/themes/`, `wp-content/plugins/` or `wp-includes/`. **Custom-coded sites (Next.js, `/_next/` in the source, anything built with Claude Code) never get this key and skip this whole block**, even if old `wp-content/uploads/` image links are still on the page. Not sure? Ask.
+- **Every fix row carries a `do` string: the exact fix, ready to use.** "titles, descriptions" is a label, not a recommendation. Write the finished value and where it goes, one line per page, per "What a recommendation looks like" in `references/wordpress-audit.md`. This is the one place the less-text rule below does not shorten.
+- Every failing check belongs to a fix row, a route or a waiver. A failing check with nothing behind it means the list is not finished.
+- **Until the first fix ships, no row is `done`.** The page then shows `?` for every after score and "What to fix, in order" by itself. Never copy the before numbers into the after fields to fill them; use `null`. Each layer's `fixed` line says what the fixes will change, never "nothing yet".
+- Novamira not connected still gets the full list of recommendations. Then end the chat reply with the one next step: connect Novamira, and offer to walk through it now.
 
 **Rules:** plain English in every string, no Semrush jargon, no em-dashes (hyphens only), real numbers only - never a placeholder that looks like data. The sample JSON in the template is Dave's Plumbing, a made-up business: replace every value, keep every key. The `date` is the day of the latest pass. One report per site: re-running overwrites `audit-report.html`; the markdown file is where history lives.
 
